@@ -1,0 +1,20 @@
+
+{
+  "name": "APP UPENDRA",
+  "short_name": "UPENDRA",
+  "description": "Personal AI Stock Market Analysis App",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080e19",
+  "theme_color": "#101a2b",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
