@@ -1,86 +1,242 @@
-
 <!DOCTYPE html>
-<>
+<html lang="en">
 <head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>APP UPENDRA</title>
+<title>UPENDRA - Market Intelligence</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#101a2b">
 <link rel="icon" href="./icon.svg">
+
 <style>
-body{margin:0;background:#080f1d;color:white;font-family:Arial;padding:18px}
-h1{color:#60a5fa}
-.card{background:#142137;padding:16px;border-radius:14px;margin:14px 0}
-select,button{background:#243750;color:white;padding:12px;border:0;border-radius:8px;width:100%;margin:6px 0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.metric{background:#0c1729;padding:13px;border-radius:10px}
-.green{color:#34d399}.red{color:#fb7185}
-button{background:#2563eb;font-weight:bold}
-canvas{width:100%;height:180px}
-small{color:#9caec5}
+body {
+  margin:0;
+  background:#080f1d;
+  color:white;
+  font-family:Arial,sans-serif;
+  padding:18px;
+}
+h1 {color:#60a5fa}
+.card {
+  background:#142137;
+  padding:16px;
+  border-radius:14px;
+  margin:14px 0;
+}
+select,button,input {
+  background:#243750;
+  color:white;
+  padding:12px;
+  border:0;
+  border-radius:8px;
+  width:100%;
+  margin:6px 0;
+  box-sizing:border-box;
+}
+button {
+  background:#2563eb;
+  font-weight:bold;
+  cursor:pointer;
+}
+.grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.metric {
+  background:#0c1729;
+  padding:13px;
+  border-radius:10px;
+}
+.green {color:#34d399}
+.red {color:#fb7185}
+canvas {
+  width:100%;
+  height:180px;
+}
+small {color:#9caec5}
+.status {font-weight:bold}
 </style>
 </head>
-<>
-<h1>APP UPENDRA</h1>
+
+<body>
+
+<h1>UPENDRA</h1>
 <small>INDIAN MARKET INTELLIGENCE</small>
 
+<!-- BACKEND CONNECTION -->
 <div class="card">
- <label>Choose market</label>
- <select id="stock">
-  <option>NIFTY 50</option>
-  <option>BANK NIFTY</option>
-  <option>RELIANCE</option>
-  <option>HDFCBANK</option>
-  <option>ICICIBANK</option>
-  <option>INFY</option>
-  <option>TCS</option>
- </select>
- <label>Prediction horizon</label>
- <select id="period">
-  <option>15 Minutes</option>
-  <option>30 Minutes</option>
-  <option>60 Minutes</option>
- </select>
- <button onclick="analyse()">Analyse Market</button>
+  <h3>Cloud Backend Connection</h3>
+
+  <p id="backendStatus" class="status">
+    Backend not checked
+  </p>
+
+  <input
+    type="password"
+    id="appPassword"
+    placeholder="Enter your UPENDRA app password"
+    autocomplete="off"
+  >
+
+  <button onclick="connectBackend()">
+    Connect Securely
+  </button>
+
+  <button onclick="disconnectBackend()"
+    style="background:#475569">
+    Disconnect
+  </button>
+
+  <small>
+    Password is kept in memory only and is not saved in the app.
+  </small>
 </div>
 
+<!-- MARKET SELECTION -->
 <div class="card">
- <small>DEMO MARKET PRICE</small>
- <h2 id="price">24,000.00</h2>
- <div class="grid">
-  <div class="metric">RSI<h3 id="rsi">50</h3></div>
-  <div class="metric">EMA 20<h3 id="ema">24,000</h3></div>
-  <div class="metric">MACD<h3 id="macd">0.00</h3></div>
-  <div class="metric">VWAP<h3 id="vwap">24,000</h3></div>
- </div>
+  <label>Choose market</label>
+
+  <select id="stock">
+    <option>NIFTY 50</option>
+    <option>BANK NIFTY</option>
+    <option>RELIANCE</option>
+    <option>HDFCBANK</option>
+    <option>ICICIBANK</option>
+    <option>INFY</option>
+    <option>TCS</option>
+  </select>
+
+  <label>Prediction horizon</label>
+
+  <select id="period">
+    <option>15 Minutes</option>
+    <option>30 Minutes</option>
+    <option>60 Minutes</option>
+  </select>
+
+  <button onclick="analyse()">Analyse Market</button>
 </div>
 
+<!-- INDICATORS -->
 <div class="card">
- <small>MARKET DIRECTION – DEMO ONLY</small>
- <h2 id="signal">WAITING FOR ANALYSIS</h2>
- <p id="reason">Select a market and analyse.</p>
- <canvas id="chart" width="600" height="180"></canvas>
+  <small>DEMO MARKET PRICE</small>
+  <h2 id="price">24,000.00</h2>
+
+  <div class="grid">
+    <div class="metric">RSI<h3 id="rsi">50</h3></div>
+    <div class="metric">EMA 20<h3 id="ema">24,000</h3></div>
+    <div class="metric">MACD<h3 id="macd">0.00</h3></div>
+    <div class="metric">VWAP<h3 id="vwap">24,000</h3></div>
+  </div>
 </div>
 
+<!-- MARKET DIRECTION -->
 <div class="card">
- <h3>Prediction history</h3>
- <p id="history">No analysis yet.</p>
- <small>Historical accuracy will be added after the real model is developed.</small>
+  <small>MARKET DIRECTION - DEMO ONLY</small>
+  <h2 id="signal">WAITING FOR ANALYSIS</h2>
+  <p id="reason">Select a market and analyse.</p>
+  <canvas id="chart" width="600" height="180"></canvas>
 </div>
 
+<!-- HISTORY -->
 <div class="card">
- <h3>Coming features</h3>
- <p>✓ Stock scanner</p>
- <p>✓ Technical indicators</p>
- <p>○ Live NSE data</p>
- <p>○ Trained AI prediction model</p>
- <p>○ Price alerts</p>
+  <h3>Prediction History</h3>
+  <p id="history">No analysis yet.</p>
+  <small>
+    Historical accuracy will be added after the real model is developed.
+  </small>
 </div>
 
-<p><small>MarketMind AI – Educational prototype. All prices are simulated. Not trading advice.</small></p>
+<!-- FEATURES -->
+<div class="card">
+  <h3>Development Status</h3>
+  <p>✓ UPENDRA dashboard</p>
+  <p>✓ Technical indicators (demo data)</p>
+  <p>✓ Secure backend connection</p>
+  <p>○ Live NSE market data</p>
+  <p>○ AI prediction model</p>
+  <p>○ Price alerts</p>
+</div>
 
+<p>
+  <small>
+    UPENDRA - Educational prototype. Prices are simulated.
+    Not trading advice.
+  </small>
+</p>
 
 <script>
+
+// CLOUDFLARE BACKEND
+const API_URL =
+  "https://upendra-market-api.0465upendrasingh.workers.dev";
+
+let appPassword = "";
+
+async function connectBackend() {
+  const password =
+    document.getElementById("appPassword").value.trim();
+
+  const status =
+    document.getElementById("backendStatus");
+
+  if (!password) {
+    status.innerText = "Please enter your app password.";
+    status.className = "status red";
+    return;
+  }
+
+  status.innerText = "Checking secure connection...";
+  status.className = "status";
+
+  try {
+    const response = await fetch(API_URL + "/api/status", {
+      method: "GET",
+      headers: {
+        "Authorization": "Bearer " + password
+      },
+      cache: "no-store"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      appPassword = "";
+      status.innerText =
+        data.error || "Connection failed.";
+      status.className = "status red";
+      return;
+    }
+
+    appPassword = password;
+
+    status.innerText =
+      "CONNECTED - UPENDRA backend is secure.";
+
+    status.className = "status green";
+
+  } catch (error) {
+    appPassword = "";
+    status.innerText =
+      "Connection error. Check internet or backend settings.";
+    status.className = "status red";
+  }
+}
+
+function disconnectBackend() {
+  appPassword = "";
+
+  document.getElementById("appPassword").value = "";
+
+  const status =
+    document.getElementById("backendStatus");
+
+  status.innerText = "Disconnected";
+  status.className = "status";
+}
+
+// EMA
 function ema(values, period) {
   const k = 2 / (period + 1);
   let result = values[0];
@@ -90,16 +246,20 @@ function ema(values, period) {
     result = values[i] * k + result * (1 - k);
     output.push(result);
   }
+
   return output;
 }
 
+// RSI
 function calculateRSI(prices, period = 14) {
   if (prices.length <= period) return 50;
 
-  let gain = 0, loss = 0;
+  let gain = 0;
+  let loss = 0;
 
   for (let i = 1; i <= period; i++) {
     const change = prices[i] - prices[i - 1];
+
     if (change > 0) gain += change;
     else loss -= change;
   }
@@ -109,14 +269,20 @@ function calculateRSI(prices, period = 14) {
 
   for (let i = period + 1; i < prices.length; i++) {
     const change = prices[i] - prices[i - 1];
-    avgGain = (avgGain * (period - 1) + Math.max(change, 0)) / period;
-    avgLoss = (avgLoss * (period - 1) + Math.max(-change, 0)) / period;
+
+    avgGain =
+      (avgGain * (period - 1) + Math.max(change, 0)) / period;
+
+    avgLoss =
+      (avgLoss * (period - 1) + Math.max(-change, 0)) / period;
   }
 
   if (avgLoss === 0) return 100;
+
   return 100 - (100 / (1 + avgGain / avgLoss));
 }
 
+// DEMO CANDLES
 function generateDemoCandles(base) {
   const candles = [];
   let price = base;
@@ -140,12 +306,15 @@ function generateDemoCandles(base) {
   return candles;
 }
 
+// VWAP
 function calculateVWAP(candles) {
   let totalPV = 0;
   let totalVolume = 0;
 
   candles.forEach(c => {
-    const typicalPrice = (c.high + c.low + c.close) / 3;
+    const typicalPrice =
+      (c.high + c.low + c.close) / 3;
+
     totalPV += typicalPrice * c.volume;
     totalVolume += c.volume;
   });
@@ -153,6 +322,7 @@ function calculateVWAP(candles) {
   return totalVolume ? totalPV / totalVolume : 0;
 }
 
+// MARKET ANALYSIS - DEMO ONLY
 function analyse() {
   const stock = document.getElementById("stock").value;
 
@@ -173,27 +343,37 @@ function analyse() {
   const ema12 = ema(prices, 12);
   const ema26 = ema(prices, 26);
 
-  const macdSeries = ema12.map((v, i) => v - ema26[i]);
+  const macdSeries =
+    ema12.map((v, i) => v - ema26[i]);
+
   const macdSignalSeries = ema(macdSeries, 9);
 
   const currentPrice = prices[prices.length - 1];
   const currentEMA = ema20Series[ema20Series.length - 1];
   const currentMACD = macdSeries[macdSeries.length - 1];
-  const currentSignal = macdSignalSeries[macdSignalSeries.length - 1];
+  const currentSignal =
+    macdSignalSeries[macdSignalSeries.length - 1];
+
   const rsi = calculateRSI(prices);
   const vwap = calculateVWAP(candles);
 
   let direction = "NEUTRAL";
   let reason = "Indicators are mixed.";
 
-  if (currentPrice > currentEMA &&
-      currentMACD > currentSignal && rsi > 50) {
+  if (
+    currentPrice > currentEMA &&
+    currentMACD > currentSignal &&
+    rsi > 50
+  ) {
     direction = "BULLISH";
-    reason = "Price above EMA20; MACD positive; RSI above 50.";
-  } else if (currentPrice < currentEMA &&
-             currentMACD < currentSignal && rsi < 50) {
+    reason = "Price above EMA20; MACD above signal; RSI above 50.";
+  } else if (
+    currentPrice < currentEMA &&
+    currentMACD < currentSignal &&
+    rsi < 50
+  ) {
     direction = "BEARISH";
-    reason = "Price below EMA20; MACD negative; RSI below 50.";
+    reason = "Price below EMA20; MACD below signal; RSI below 50.";
   }
 
   document.getElementById("price").innerText =
@@ -211,8 +391,11 @@ function analyse() {
   document.getElementById("vwap").innerText =
     vwap.toFixed(2);
 
-  const signalElement = document.getElementById("signal");
+  const signalElement =
+    document.getElementById("signal");
+
   signalElement.innerText = direction;
+
   signalElement.className =
     direction === "BULLISH" ? "green" :
     direction === "BEARISH" ? "red" : "";
@@ -220,7 +403,7 @@ function analyse() {
   document.getElementById("reason").innerText =
     reason + " Selected horizon: " +
     document.getElementById("period").value +
-    ". These are indicator conditions, not a trained forecast.";
+    ". Demo indicators only, not a trained forecast.";
 
   document.getElementById("history").innerText =
     new Date().toLocaleTimeString() +
@@ -229,6 +412,7 @@ function analyse() {
   drawChart(prices);
 }
 
+// CHART
 function drawChart(prices) {
   const canvas = document.getElementById("chart");
   const ctx = canvas.getContext("2d");
@@ -243,6 +427,7 @@ function drawChart(prices) {
 
   prices.forEach((price, i) => {
     const x = i * canvas.width / (prices.length - 1);
+
     const y = canvas.height - 15 -
       ((price - min) / range) * (canvas.height - 30);
 
@@ -255,12 +440,16 @@ function drawChart(prices) {
   ctx.stroke();
 }
 
+// SERVICE WORKER
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js")
-      .catch(error => console.log("Service worker error:", error));
+      .catch(error =>
+        console.log("Service worker error:", error)
+      );
   });
 }
+
 </script>
 </body>
 </html>
