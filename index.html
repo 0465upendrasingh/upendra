@@ -57,6 +57,12 @@ canvas {
 }
 small {color:#9caec5}
 .status {font-weight:bold}
+pre {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  color:#bfdbfe;
+  font-size:12px;
+}
 </style>
 </head>
 
@@ -65,13 +71,9 @@ small {color:#9caec5}
 <h1>UPENDRA</h1>
 <small>INDIAN MARKET INTELLIGENCE</small>
 
-<!-- BACKEND CONNECTION -->
 <div class="card">
   <h3>Cloud Backend Connection</h3>
-
-  <p id="backendStatus" class="status">
-    Backend not checked
-  </p>
+  <p id="backendStatus" class="status">Backend not checked</p>
 
   <input
     type="password"
@@ -80,96 +82,103 @@ small {color:#9caec5}
     autocomplete="off"
   >
 
-  <button onclick="connectBackend()">
-    Connect Securely
-  </button>
+  <button onclick="connectBackend()">Connect Securely</button>
 
-  <button onclick="disconnectBackend()"
-    style="background:#475569">
+  <button onclick="disconnectBackend()" style="background:#475569">
     Disconnect
   </button>
 
-  <small>
-    Password is kept in memory only and is not saved in the app.
-  </small>
+  <small>Password is kept in memory only, not saved in the app.</small>
 </div>
 
-<!-- MARKET SELECTION -->
 <div class="card">
-  <label>Choose market</label>
+  <h3>Live NSE Market Data</h3>
 
+  <label>Choose instrument</label>
   <select id="stock">
-    <option>NIFTY 50</option>
-    <option>BANK NIFTY</option>
-    <option>RELIANCE</option>
-    <option>HDFCBANK</option>
-    <option>ICICIBANK</option>
-    <option>INFY</option>
-    <option>TCS</option>
+    <option value="NIFTY 50">NIFTY 50</option>
+    <option value="BANK NIFTY">BANK NIFTY</option>
+    <option value="RELIANCE">RELIANCE (demo)</option>
+    <option value="HDFCBANK">HDFCBANK (demo)</option>
+    <option value="ICICIBANK">ICICIBANK (demo)</option>
+    <option value="INFY">INFY (demo)</option>
+    <option value="TCS">TCS (demo)</option>
   </select>
 
-  <label>Prediction horizon</label>
+  <button onclick="fetchLiveQuote()">Fetch Live Quote</button>
 
+  <p id="quoteStatus" class="status">Waiting for market data.</p>
+
+  <div class="metric">
+    <small>KOTAK NEO PRICE</small>
+    <h2 id="livePrice">--</h2>
+    <p id="liveChange">Change: --</p>
+    <small id="quoteTime">No quote received yet.</small>
+  </div>
+
+  <details>
+    <summary>Quote response details</summary>
+    <pre id="quoteRaw">No response yet.</pre>
+  </details>
+</div>
+
+<div class="card">
+  <label>Prediction horizon</label>
   <select id="period">
     <option>15 Minutes</option>
     <option>30 Minutes</option>
     <option>60 Minutes</option>
   </select>
 
-  <button onclick="analyse()">Analyse Market</button>
+  <button onclick="analyse()">Analyse Demo Market</button>
 </div>
 
-<!-- INDICATORS -->
 <div class="card">
-  <small>DEMO MARKET PRICE</small>
-  <h2 id="price">24,000.00</h2>
+  <small>DEMO TECHNICAL INDICATORS — NOT LIVE</small>
+  <h2 id="price">--</h2>
 
   <div class="grid">
-    <div class="metric">RSI<h3 id="rsi">50</h3></div>
-    <div class="metric">EMA 20<h3 id="ema">24,000</h3></div>
-    <div class="metric">MACD<h3 id="macd">0.00</h3></div>
-    <div class="metric">VWAP<h3 id="vwap">24,000</h3></div>
+    <div class="metric">RSI<h3 id="rsi">--</h3></div>
+    <div class="metric">EMA 20<h3 id="ema">--</h3></div>
+    <div class="metric">MACD<h3 id="macd">--</h3></div>
+    <div class="metric">VWAP<h3 id="vwap">--</h3></div>
   </div>
 </div>
 
-<!-- MARKET DIRECTION -->
 <div class="card">
-  <small>MARKET DIRECTION - DEMO ONLY</small>
+  <small>DEMO MARKET DIRECTION</small>
   <h2 id="signal">WAITING FOR ANALYSIS</h2>
   <p id="reason">Select a market and analyse.</p>
   <canvas id="chart" width="600" height="180"></canvas>
 </div>
 
-<!-- HISTORY -->
 <div class="card">
   <h3>Prediction History</h3>
   <p id="history">No analysis yet.</p>
-  <small>
-    Historical accuracy will be added after the real model is developed.
-  </small>
+  <small>Demo analysis only. No trained AI forecast yet.</small>
 </div>
 
-<!-- FEATURES -->
 <div class="card">
   <h3>Development Status</h3>
   <p>✓ UPENDRA dashboard</p>
-  <p>✓ Technical indicators (demo data)</p>
   <p>✓ Secure backend connection</p>
-  <p>○ Live NSE market data</p>
+  <p>✓ Kotak quote request feature added</p>
+  <p>○ Live quote verification pending</p>
+  <p>○ Live historical candles</p>
   <p>○ AI prediction model</p>
   <p>○ Price alerts</p>
+  <p>Trading: DISABLED</p>
 </div>
 
 <p>
   <small>
-    UPENDRA - Educational prototype. Prices are simulated.
-    Not trading advice.
+    UPENDRA is an educational prototype.
+    Demo indicators are simulated and are not trading advice.
   </small>
 </p>
 
 <script>
 
-// CLOUDFLARE BACKEND
 const API_URL =
   "https://upendra-market-api.0465upendrasingh.workers.dev";
 
@@ -179,8 +188,7 @@ async function connectBackend() {
   const password =
     document.getElementById("appPassword").value.trim();
 
-  const status =
-    document.getElementById("backendStatus");
+  const status = document.getElementById("backendStatus");
 
   if (!password) {
     status.innerText = "Please enter your app password.";
@@ -204,23 +212,21 @@ async function connectBackend() {
 
     if (!response.ok) {
       appPassword = "";
-      status.innerText =
-        data.error || "Connection failed.";
+      status.innerText = data.error || "Connection failed.";
       status.className = "status red";
       return;
     }
 
     appPassword = password;
+    document.getElementById("appPassword").value = "";
 
     status.innerText =
       "CONNECTED - UPENDRA backend is secure.";
-
     status.className = "status green";
 
   } catch (error) {
     appPassword = "";
-    status.innerText =
-      "Connection error. Check internet or backend settings.";
+    status.innerText = "Connection error. Check internet.";
     status.className = "status red";
   }
 }
@@ -230,14 +236,151 @@ function disconnectBackend() {
 
   document.getElementById("appPassword").value = "";
 
-  const status =
-    document.getElementById("backendStatus");
-
+  const status = document.getElementById("backendStatus");
   status.innerText = "Disconnected";
   status.className = "status";
+
+  document.getElementById("quoteStatus").innerText =
+    "Backend disconnected.";
 }
 
-// EMA
+async function fetchLiveQuote() {
+  const status = document.getElementById("quoteStatus");
+  const instrument = document.getElementById("stock").value;
+
+  const livePrice = document.getElementById("livePrice");
+  const liveChange = document.getElementById("liveChange");
+  const quoteRaw = document.getElementById("quoteRaw");
+
+  if (!appPassword) {
+    status.innerText = "Connect securely first.";
+    status.className = "status red";
+    return;
+  }
+
+  if (instrument !== "NIFTY 50" && instrument !== "BANK NIFTY") {
+    status.innerText =
+      "Live quotes currently enabled only for NIFTY 50 and BANK NIFTY.";
+    status.className = "status red";
+    return;
+  }
+
+  status.innerText = "Requesting quote from Kotak Neo...";
+  status.className = "status";
+
+  livePrice.innerText = "--";
+  liveChange.innerText = "Change: --";
+  quoteRaw.innerText = "Waiting for response...";
+
+  const kotakInstrument =
+    instrument === "NIFTY 50" ? "Nifty 50" : "Nifty Bank";
+
+  try {
+    const url =
+      API_URL + "/api/quotes?instrument=" +
+      encodeURIComponent(kotakInstrument);
+
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        "Authorization": "Bearer " + appPassword
+      },
+      cache: "no-store"
+    });
+
+    const result = await response.json();
+
+    quoteRaw.innerText = JSON.stringify(result, null, 2);
+
+    if (!response.ok) {
+      status.innerText =
+        "Kotak quote error. HTTP " + response.status;
+      status.className = "status red";
+      return;
+    }
+
+    const quote = findQuoteObject(result.data);
+
+    if (!quote || quote.ltp === undefined) {
+      status.innerText =
+        "Response received, but price field was not found.";
+      status.className = "status red";
+      return;
+    }
+
+    const price = Number(quote.ltp);
+
+    if (!Number.isFinite(price)) {
+      status.innerText = "Invalid price returned by Kotak.";
+      status.className = "status red";
+      return;
+    }
+
+    livePrice.innerText = price.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    const change = Number(quote.change);
+    const percent = Number(quote.per_change);
+
+    if (Number.isFinite(change)) {
+      liveChange.innerText =
+        "Change: " + change.toFixed(2) +
+        (Number.isFinite(percent) ? " (" + percent.toFixed(2) + "%)" : "");
+
+      liveChange.className =
+        change > 0 ? "green" : change < 0 ? "red" : "";
+    } else {
+      liveChange.innerText = "Change information unavailable.";
+      liveChange.className = "";
+    }
+
+    document.getElementById("quoteTime").innerText =
+      "Received: " + new Date().toLocaleTimeString();
+
+    status.innerText =
+      "Kotak quote received for " + instrument;
+    status.className = "status green";
+
+  } catch (error) {
+    status.innerText =
+      "Connection error while requesting Kotak quote.";
+    status.className = "status red";
+    quoteRaw.innerText = String(error);
+  }
+}
+
+function findQuoteObject(value) {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findQuoteObject(item);
+      if (found) return found;
+    }
+  }
+
+  if (value && typeof value === "object") {
+    if (
+      value.ltp !== undefined ||
+      value.LTP !== undefined
+    ) {
+      if (value.ltp === undefined) {
+        value.ltp = value.LTP;
+      }
+      return value;
+    }
+
+    for (const key of Object.keys(value)) {
+      const found = findQuoteObject(value[key]);
+      if (found) return found;
+    }
+  }
+
+  return null;
+}
+
+// DEMO INDICATOR FUNCTIONS
+
 function ema(values, period) {
   const k = 2 / (period + 1);
   let result = values[0];
@@ -251,7 +394,6 @@ function ema(values, period) {
   return output;
 }
 
-// RSI
 function calculateRSI(prices, period = 14) {
   if (prices.length <= period) return 50;
 
@@ -260,7 +402,6 @@ function calculateRSI(prices, period = 14) {
 
   for (let i = 1; i <= period; i++) {
     const change = prices[i] - prices[i - 1];
-
     if (change > 0) gain += change;
     else loss -= change;
   }
@@ -283,7 +424,6 @@ function calculateRSI(prices, period = 14) {
   return 100 - (100 / (1 + avgGain / avgLoss));
 }
 
-// DEMO CANDLES
 function generateDemoCandles(base) {
   const candles = [];
   let price = base;
@@ -307,15 +447,12 @@ function generateDemoCandles(base) {
   return candles;
 }
 
-// VWAP
 function calculateVWAP(candles) {
   let totalPV = 0;
   let totalVolume = 0;
 
   candles.forEach(c => {
-    const typicalPrice =
-      (c.high + c.low + c.close) / 3;
-
+    const typicalPrice = (c.high + c.low + c.close) / 3;
     totalPV += typicalPrice * c.volume;
     totalVolume += c.volume;
   });
@@ -323,7 +460,6 @@ function calculateVWAP(candles) {
   return totalVolume ? totalPV / totalVolume : 0;
 }
 
-// MARKET ANALYSIS - DEMO ONLY
 function analyse() {
   const stock = document.getElementById("stock").value;
 
@@ -344,16 +480,13 @@ function analyse() {
   const ema12 = ema(prices, 12);
   const ema26 = ema(prices, 26);
 
-  const macdSeries =
-    ema12.map((v, i) => v - ema26[i]);
-
+  const macdSeries = ema12.map((v, i) => v - ema26[i]);
   const macdSignalSeries = ema(macdSeries, 9);
 
   const currentPrice = prices[prices.length - 1];
   const currentEMA = ema20Series[ema20Series.length - 1];
   const currentMACD = macdSeries[macdSeries.length - 1];
-  const currentSignal =
-    macdSignalSeries[macdSignalSeries.length - 1];
+  const currentSignal = macdSignalSeries[macdSignalSeries.length - 1];
 
   const rsi = calculateRSI(prices);
   const vwap = calculateVWAP(candles);
@@ -361,59 +494,40 @@ function analyse() {
   let direction = "NEUTRAL";
   let reason = "Indicators are mixed.";
 
-  if (
-    currentPrice > currentEMA &&
-    currentMACD > currentSignal &&
-    rsi > 50
-  ) {
+  if (currentPrice > currentEMA &&
+      currentMACD > currentSignal && rsi > 50) {
     direction = "BULLISH";
-    reason = "Price above EMA20; MACD above signal; RSI above 50.";
-  } else if (
-    currentPrice < currentEMA &&
-    currentMACD < currentSignal &&
-    rsi < 50
-  ) {
+    reason = "Demo price above EMA20; MACD above signal; RSI above 50.";
+  } else if (currentPrice < currentEMA &&
+             currentMACD < currentSignal && rsi < 50) {
     direction = "BEARISH";
-    reason = "Price below EMA20; MACD below signal; RSI below 50.";
+    reason = "Demo price below EMA20; MACD below signal; RSI below 50.";
   }
 
-  document.getElementById("price").innerText =
-    currentPrice.toFixed(2);
+  document.getElementById("price").innerText = currentPrice.toFixed(2);
+  document.getElementById("rsi").innerText = rsi.toFixed(2);
+  document.getElementById("ema").innerText = currentEMA.toFixed(2);
+  document.getElementById("macd").innerText = currentMACD.toFixed(2);
+  document.getElementById("vwap").innerText = vwap.toFixed(2);
 
-  document.getElementById("rsi").innerText =
-    rsi.toFixed(2);
-
-  document.getElementById("ema").innerText =
-    currentEMA.toFixed(2);
-
-  document.getElementById("macd").innerText =
-    currentMACD.toFixed(2);
-
-  document.getElementById("vwap").innerText =
-    vwap.toFixed(2);
-
-  const signalElement =
-    document.getElementById("signal");
-
+  const signalElement = document.getElementById("signal");
   signalElement.innerText = direction;
-
   signalElement.className =
     direction === "BULLISH" ? "green" :
     direction === "BEARISH" ? "red" : "";
 
   document.getElementById("reason").innerText =
-    reason + " Selected horizon: " +
+    reason + " Horizon: " +
     document.getElementById("period").value +
-    ". Demo indicators only, not a trained forecast.";
+    ". Simulated data only.";
 
   document.getElementById("history").innerText =
     new Date().toLocaleTimeString() +
-    " | " + stock + " | " + direction;
+    " | " + stock + " | " + direction + " | DEMO";
 
   drawChart(prices);
 }
 
-// CHART
 function drawChart(prices) {
   const canvas = document.getElementById("chart");
   const ctx = canvas.getContext("2d");
@@ -428,7 +542,6 @@ function drawChart(prices) {
 
   prices.forEach((price, i) => {
     const x = i * canvas.width / (prices.length - 1);
-
     const y = canvas.height - 15 -
       ((price - min) / range) * (canvas.height - 30);
 
@@ -441,13 +554,10 @@ function drawChart(prices) {
   ctx.stroke();
 }
 
-// SERVICE WORKER
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js")
-      .catch(error =>
-        console.log("Service worker error:", error)
-      );
+      .catch(error => console.log("Service worker error:", error));
   });
 }
 
