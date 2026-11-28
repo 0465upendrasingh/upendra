@@ -1,8 +1,8 @@
 
 {
-  "name": "MarketMind AI",
-  "short_name": "MarketMind",
-  "description": "Personal stock market analysis application",
+  "name": "APP UPENDRA",
+  "short_name": "UPENDRA",
+  "description": "Personal AI Stock Market Analysis App",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
