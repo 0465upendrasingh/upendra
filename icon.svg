@@ -1,0 +1,8 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#080e19"/>
+  <rect x="65" y="65" width="382" height="382" rx="75" fill="#111d30" stroke="#36c9a0" stroke-width="12"/>
+  <path d="M115 335 L195 250 L255 290 L365 155" fill="none" stroke="#36c9a0" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M305 155 H365 V215" fill="none" stroke="#36c9a0" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="256" y="405" text-anchor="middle" font-size="48" font-weight="bold" fill="white">MM AI</text>
+</svg>
