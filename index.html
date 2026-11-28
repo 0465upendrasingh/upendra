@@ -826,4 +826,61 @@ function analyse() {
   let direction = "NEUTRAL";
   let reason = "Indicators are mixed.";
 
-  if (curre
+  
+if (currentPrice > currentEMA && currentMACD > currentSignal && rsi > 50) {
+  direction = "BULLISH";
+  reason = "Demo indicators show upward momentum.";
+} else if (currentPrice < currentEMA && currentMACD < currentSignal && rsi < 50) {
+  direction = "BEARISH";
+  reason = "Demo indicators show downward momentum.";
+}
+
+document.getElementById("price").innerText =
+  currentPrice.toFixed(2);
+
+document.getElementById("rsi").innerText =
+  rsi.toFixed(2);
+
+document.getElementById("ema").innerText =
+  currentEMA.toFixed(2);
+
+document.getElementById("macd").innerText =
+  currentMACD.toFixed(4);
+
+document.getElementById("vwap").innerText =
+  vwap.toFixed(2);
+
+document.getElementById("signal").innerText = direction;
+document.getElementById("reason").innerText = reason;
+
+const history = document.getElementById("history");
+history.innerText =
+  new Date().toLocaleString() + " — " + stock + ": " + direction;
+
+const canvas = document.getElementById("chart");
+const ctx = canvas.getContext("2d");
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+const min = Math.min(...prices);
+const max = Math.max(...prices);
+const range = max - min || 1;
+
+ctx.beginPath();
+
+prices.forEach((value, index) => {
+  const x = index * canvas.width / (prices.length - 1);
+  const y = canvas.height -
+    ((value - min) / range) * (canvas.height - 20) - 10;
+
+  if (index === 0) ctx.moveTo(x, y);
+  else ctx.lineTo(x, y);
+});
+
+ctx.strokeStyle = "#60a5fa";
+ctx.lineWidth = 2;
+ctx.stroke();
+}
+
+</script>
+</body>
+</html>
