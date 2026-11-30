@@ -1,0 +1,566 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPENDRA - Market Intelligence</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#101a2b">
+<link rel="icon" href="./icon.svg">
+
+<style>
+body {
+  margin:0;
+  background:#080f1d;
+  color:white;
+  font-family:Arial,sans-serif;
+  padding:18px;
+}
+h1 {color:#60a5fa}
+.card {
+  background:#142137;
+  padding:16px;
+  border-radius:14px;
+  margin:14px 0;
+}
+select,button,input {
+  background:#243750;
+  color:white;
+  padding:12px;
+  border:0;
+  border-radius:8px;
+  width:100%;
+  margin:6px 0;
+  box-sizing:border-box;
+}
+button {
+  background:#2563eb;
+  font-weight:bold;
+  cursor:pointer;
+}
+.grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.metric {
+  background:#0c1729;
+  padding:13px;
+  border-radius:10px;
+}
+.green {color:#34d399}
+.red {color:#fb7185}
+canvas {
+  width:100%;
+  height:180px;
+}
+small {color:#9caec5}
+.status {font-weight:bold}
+pre {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  color:#bfdbfe;
+  font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>UPENDRA</h1>
+<small>INDIAN MARKET INTELLIGENCE</small>
+
+<div class="card">
+  <h3>Cloud Backend Connection</h3>
+  <p id="backendStatus" class="status">Backend not checked</p>
+
+  <input
+    type="password"
+    id="appPassword"
+    placeholder="Enter your UPENDRA app password"
+    autocomplete="off"
+  >
+
+  <button onclick="connectBackend()">Connect Securely</button>
+
+  <button onclick="disconnectBackend()" style="background:#475569">
+    Disconnect
+  </button>
+
+  <small>Password is kept in memory only, not saved in the app.</small>
+</div>
+
+<div class="card">
+  <h3>Live NSE Market Data</h3>
+
+  <label>Choose instrument</label>
+  <select id="stock">
+    <option value="NIFTY 50">NIFTY 50</option>
+    <option value="BANK NIFTY">BANK NIFTY</option>
+    <option value="RELIANCE">RELIANCE (demo)</option>
+    <option value="HDFCBANK">HDFCBANK (demo)</option>
+    <option value="ICICIBANK">ICICIBANK (demo)</option>
+    <option value="INFY">INFY (demo)</option>
+    <option value="TCS">TCS (demo)</option>
+  </select>
+
+  <button onclick="fetchLiveQuote()">Fetch Live Quote</button>
+
+  <p id="quoteStatus" class="status">Waiting for market data.</p>
+
+  <div class="metric">
+    <small>KOTAK NEO PRICE</small>
+    <h2 id="livePrice">--</h2>
+    <p id="liveChange">Change: --</p>
+    <small id="quoteTime">No quote received yet.</small>
+  </div>
+
+  <details>
+    <summary>Quote response details</summary>
+    <pre id="quoteRaw">No response yet.</pre>
+  </details>
+</div>
+
+<div class="card">
+  <label>Prediction horizon</label>
+  <select id="period">
+    <option>15 Minutes</option>
+    <option>30 Minutes</option>
+    <option>60 Minutes</option>
+  </select>
+
+  <button onclick="analyse()">Analyse Demo Market</button>
+</div>
+
+<div class="card">
+  <small>DEMO TECHNICAL INDICATORS — NOT LIVE</small>
+  <h2 id="price">--</h2>
+
+  <div class="grid">
+    <div class="metric">RSI<h3 id="rsi">--</h3></div>
+    <div class="metric">EMA 20<h3 id="ema">--</h3></div>
+    <div class="metric">MACD<h3 id="macd">--</h3></div>
+    <div class="metric">VWAP<h3 id="vwap">--</h3></div>
+  </div>
+</div>
+
+<div class="card">
+  <small>DEMO MARKET DIRECTION</small>
+  <h2 id="signal">WAITING FOR ANALYSIS</h2>
+  <p id="reason">Select a market and analyse.</p>
+  <canvas id="chart" width="600" height="180"></canvas>
+</div>
+
+<div class="card">
+  <h3>Prediction History</h3>
+  <p id="history">No analysis yet.</p>
+  <small>Demo analysis only. No trained AI forecast yet.</small>
+</div>
+
+<div class="card">
+  <h3>Development Status</h3>
+  <p>✓ UPENDRA dashboard</p>
+  <p>✓ Secure backend connection</p>
+  <p>✓ Kotak quote request feature added</p>
+  <p>○ Live quote verification pending</p>
+  <p>○ Live historical candles</p>
+  <p>○ AI prediction model</p>
+  <p>○ Price alerts</p>
+  <p>Trading: DISABLED</p>
+</div>
+
+<p>
+  <small>
+    UPENDRA is an educational prototype.
+    Demo indicators are simulated and are not trading advice.
+  </small>
+</p>
+
+<script>
+
+const API_URL =
+  "https://upendra-market-api.0465upendrasingh.workers.dev";
+
+let appPassword = "";
+
+async function connectBackend() {
+  const password =
+    document.getElementById("appPassword").value.trim();
+
+  const status = document.getElementById("backendStatus");
+
+  if (!password) {
+    status.innerText = "Please enter your app password.";
+    status.className = "status red";
+    return;
+  }
+
+  status.innerText = "Checking secure connection...";
+  status.className = "status";
+
+  try {
+    const response = await fetch(API_URL + "/api/status", {
+      method: "GET",
+      headers: {
+        "Authorization": "Bearer " + password
+      },
+      cache: "no-store"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      appPassword = "";
+      status.innerText = data.error || "Connection failed.";
+      status.className = "status red";
+      return;
+    }
+
+    appPassword = password;
+    document.getElementById("appPassword").value = "";
+
+    status.innerText =
+      "CONNECTED - UPENDRA backend is secure.";
+    status.className = "status green";
+
+  } catch (error) {
+    appPassword = "";
+    status.innerText = "Connection error. Check internet.";
+    status.className = "status red";
+  }
+}
+
+function disconnectBackend() {
+  appPassword = "";
+
+  document.getElementById("appPassword").value = "";
+
+  const status = document.getElementById("backendStatus");
+  status.innerText = "Disconnected";
+  status.className = "status";
+
+  document.getElementById("quoteStatus").innerText =
+    "Backend disconnected.";
+}
+
+async function fetchLiveQuote() {
+  const status = document.getElementById("quoteStatus");
+  const instrument = document.getElementById("stock").value;
+
+  const livePrice = document.getElementById("livePrice");
+  const liveChange = document.getElementById("liveChange");
+  const quoteRaw = document.getElementById("quoteRaw");
+
+  if (!appPassword) {
+    status.innerText = "Connect securely first.";
+    status.className = "status red";
+    return;
+  }
+
+  if (instrument !== "NIFTY 50" && instrument !== "BANK NIFTY") {
+    status.innerText =
+      "Live quotes currently enabled only for NIFTY 50 and BANK NIFTY.";
+    status.className = "status red";
+    return;
+  }
+
+  status.innerText = "Requesting quote from Kotak Neo...";
+  status.className = "status";
+
+  livePrice.innerText = "--";
+  liveChange.innerText = "Change: --";
+  quoteRaw.innerText = "Waiting for response...";
+
+  const kotakInstrument =
+    instrument === "NIFTY 50" ? "Nifty 50" : "Nifty Bank";
+
+  try {
+    const url =
+      API_URL + "/api/quotes?instrument=" +
+      encodeURIComponent(kotakInstrument);
+
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        "Authorization": "Bearer " + appPassword
+      },
+      cache: "no-store"
+    });
+
+    const result = await response.json();
+
+    quoteRaw.innerText = JSON.stringify(result, null, 2);
+
+    if (!response.ok) {
+      status.innerText =
+        "Kotak quote error. HTTP " + response.status;
+      status.className = "status red";
+      return;
+    }
+
+    const quote = findQuoteObject(result.data);
+
+    if (!quote || quote.ltp === undefined) {
+      status.innerText =
+        "Response received, but price field was not found.";
+      status.className = "status red";
+      return;
+    }
+
+    const price = Number(quote.ltp);
+
+    if (!Number.isFinite(price)) {
+      status.innerText = "Invalid price returned by Kotak.";
+      status.className = "status red";
+      return;
+    }
+
+    livePrice.innerText = price.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    const change = Number(quote.change);
+    const percent = Number(quote.per_change);
+
+    if (Number.isFinite(change)) {
+      liveChange.innerText =
+        "Change: " + change.toFixed(2) +
+        (Number.isFinite(percent) ? " (" + percent.toFixed(2) + "%)" : "");
+
+      liveChange.className =
+        change > 0 ? "green" : change < 0 ? "red" : "";
+    } else {
+      liveChange.innerText = "Change information unavailable.";
+      liveChange.className = "";
+    }
+
+    document.getElementById("quoteTime").innerText =
+      "Received: " + new Date().toLocaleTimeString();
+
+    status.innerText =
+      "Kotak quote received for " + instrument;
+    status.className = "status green";
+
+  } catch (error) {
+    status.innerText =
+      "Connection error while requesting Kotak quote.";
+    status.className = "status red";
+    quoteRaw.innerText = String(error);
+  }
+}
+
+function findQuoteObject(value) {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findQuoteObject(item);
+      if (found) return found;
+    }
+  }
+
+  if (value && typeof value === "object") {
+    if (
+      value.ltp !== undefined ||
+      value.LTP !== undefined
+    ) {
+      if (value.ltp === undefined) {
+        value.ltp = value.LTP;
+      }
+      return value;
+    }
+
+    for (const key of Object.keys(value)) {
+      const found = findQuoteObject(value[key]);
+      if (found) return found;
+    }
+  }
+
+  return null;
+}
+
+// DEMO INDICATOR FUNCTIONS
+
+function ema(values, period) {
+  const k = 2 / (period + 1);
+  let result = values[0];
+  const output = [result];
+
+  for (let i = 1; i < values.length; i++) {
+    result = values[i] * k + result * (1 - k);
+    output.push(result);
+  }
+
+  return output;
+}
+
+function calculateRSI(prices, period = 14) {
+  if (prices.length <= period) return 50;
+
+  let gain = 0;
+  let loss = 0;
+
+  for (let i = 1; i <= period; i++) {
+    const change = prices[i] - prices[i - 1];
+    if (change > 0) gain += change;
+    else loss -= change;
+  }
+
+  let avgGain = gain / period;
+  let avgLoss = loss / period;
+
+  for (let i = period + 1; i < prices.length; i++) {
+    const change = prices[i] - prices[i - 1];
+
+    avgGain =
+      (avgGain * (period - 1) + Math.max(change, 0)) / period;
+
+    avgLoss =
+      (avgLoss * (period - 1) + Math.max(-change, 0)) / period;
+  }
+
+  if (avgLoss === 0) return 100;
+
+  return 100 - (100 / (1 + avgGain / avgLoss));
+}
+
+function generateDemoCandles(base) {
+  const candles = [];
+  let price = base;
+
+  for (let i = 0; i < 60; i++) {
+    const open = price;
+    const change = (Math.random() - 0.49) * base * 0.0015;
+    const close = open + change;
+
+    candles.push({
+      open,
+      high: Math.max(open, close) + Math.random() * base * 0.0005,
+      low: Math.min(open, close) - Math.random() * base * 0.0005,
+      close,
+      volume: 1000 + Math.random() * 9000
+    });
+
+    price = close;
+  }
+
+  return candles;
+}
+
+function calculateVWAP(candles) {
+  let totalPV = 0;
+  let totalVolume = 0;
+
+  candles.forEach(c => {
+    const typicalPrice = (c.high + c.low + c.close) / 3;
+    totalPV += typicalPrice * c.volume;
+    totalVolume += c.volume;
+  });
+
+  return totalVolume ? totalPV / totalVolume : 0;
+}
+
+function analyse() {
+  const stock = document.getElementById("stock").value;
+
+  const basePrices = {
+    "NIFTY 50": 24000,
+    "BANK NIFTY": 52000,
+    "RELIANCE": 1400,
+    "HDFCBANK": 1700,
+    "ICICIBANK": 1300,
+    "INFY": 1600,
+    "TCS": 3500
+  };
+
+  const candles = generateDemoCandles(basePrices[stock]);
+  const prices = candles.map(c => c.close);
+
+  const ema20Series = ema(prices, 20);
+  const ema12 = ema(prices, 12);
+  const ema26 = ema(prices, 26);
+
+  const macdSeries = ema12.map((v, i) => v - ema26[i]);
+  const macdSignalSeries = ema(macdSeries, 9);
+
+  const currentPrice = prices[prices.length - 1];
+  const currentEMA = ema20Series[ema20Series.length - 1];
+  const currentMACD = macdSeries[macdSeries.length - 1];
+  const currentSignal = macdSignalSeries[macdSignalSeries.length - 1];
+
+  const rsi = calculateRSI(prices);
+  const vwap = calculateVWAP(candles);
+
+  let direction = "NEUTRAL";
+  let reason = "Indicators are mixed.";
+
+  if (currentPrice > currentEMA &&
+      currentMACD > currentSignal && rsi > 50) {
+    direction = "BULLISH";
+    reason = "Demo price above EMA20; MACD above signal; RSI above 50.";
+  } else if (currentPrice < currentEMA &&
+             currentMACD < currentSignal && rsi < 50) {
+    direction = "BEARISH";
+    reason = "Demo price below EMA20; MACD below signal; RSI below 50.";
+  }
+
+  document.getElementById("price").innerText = currentPrice.toFixed(2);
+  document.getElementById("rsi").innerText = rsi.toFixed(2);
+  document.getElementById("ema").innerText = currentEMA.toFixed(2);
+  document.getElementById("macd").innerText = currentMACD.toFixed(2);
+  document.getElementById("vwap").innerText = vwap.toFixed(2);
+
+  const signalElement = document.getElementById("signal");
+  signalElement.innerText = direction;
+  signalElement.className =
+    direction === "BULLISH" ? "green" :
+    direction === "BEARISH" ? "red" : "";
+
+  document.getElementById("reason").innerText =
+    reason + " Horizon: " +
+    document.getElementById("period").value +
+    ". Simulated data only.";
+
+  document.getElementById("history").innerText =
+    new Date().toLocaleTimeString() +
+    " | " + stock + " | " + direction + " | DEMO";
+
+  drawChart(prices);
+}
+
+function drawChart(prices) {
+  const canvas = document.getElementById("chart");
+  const ctx = canvas.getContext("2d");
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const range = max - min || 1;
+
+  ctx.beginPath();
+
+  prices.forEach((price, i) => {
+    const x = i * canvas.width / (prices.length - 1);
+    const y = canvas.height - 15 -
+      ((price - min) / range) * (canvas.height - 30);
+
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(error => console.log("Service worker error:", error));
+  });
+}
+
+</script>
+</body>
+</html>
